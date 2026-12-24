@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="AudioRecorder/AudioRecorder.vcxproj" Id="d7361bac-62b1-452b-8bb4-84eb599408e3" />
+</Solution>
