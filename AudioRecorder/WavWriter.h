@@ -23,10 +23,10 @@ static_assert(sizeof(wavHeader) == 44, "WAV header must be 44 bytes");
 class wavWriter{
 	public: 
 		bool openFile(std::filesystem::path myPath,uint32_t sampleRate, uint16_t numChannels, uint16_t bitsPerSample);
-		void writeSamples();
+		bool writeSamples(const char* audio, uint32_t chunkSize);
 		void closeFile();
 	private: 
-		int size;
+		uint32_t size = 0;
         std::ofstream outFile;
         wavHeader header;
 };
