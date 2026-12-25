@@ -7,5 +7,9 @@ bool wavWriter::openFile(std::filesystem::path myPath,const wavHeader& header) {
 	if (!outFile.is_open()) {
 		return false;
 	} 
-	outFile.write()
+	outFile.write(reinterpret_cast<const char*>(&header), sizeof(header));
+	if (outFile.fail()) {
+		return false;
+	}
+	return true;
 }
