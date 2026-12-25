@@ -3,11 +3,11 @@
 #include <cstdint>
 #include <fstream>
 struct wavHeader {
-    char riff[4];
+    char riff[4] = { 'R','I','F','F' };
     uint32_t fileSize = 0;
-    char wave[4];
+    char wave[4] = { 'W','A','V','E' };
 
-    char fmt[4];
+    char fmt[4] = { 'f','m','t',' ' };
     uint32_t fmtSize = 16;
     uint16_t audioFormat = 1;
     uint16_t numChannels;
@@ -16,17 +16,18 @@ struct wavHeader {
     uint16_t blockAlign;
     uint16_t bitsPerSample;
 
-    char data[4];
+    char data[4] = { 'd','a','t','a' };
     uint32_t dataSize = 0;
 };
 static_assert(sizeof(wavHeader) == 44, "WAV header must be 44 bytes");
 class wavWriter{
 	public: 
-		bool openFile(std::filesystem::path myPath,const wavHeader& header);
+		bool openFile(std::filesystem::path myPath,uint32_t sampleRate, uint16_t numChannels, uint16_t bitsPerSample);
 		void writeSamples();
 		void closeFile();
 	private: 
 		int size;
         std::ofstream outFile;
+        wavHeader header;
 };
 
