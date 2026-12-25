@@ -24,7 +24,6 @@ bool wavWriter::openFile(std::filesystem::path myPath, uint32_t sampleRate, uint
 bool wavWriter::writeSamples(const char* audio, uint32_t chunkSize) {
 	outFile.write(audio, chunkSize);
 	if (outFile.fail()) {
-		outFile.close();
 		return false;
 	}
 	size += chunkSize;
