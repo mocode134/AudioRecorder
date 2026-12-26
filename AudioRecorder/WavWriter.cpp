@@ -29,3 +29,19 @@ bool wavWriter::writeSamples(const char* audio, uint32_t chunkSize) {
 	size += chunkSize;
 	return true;
 }
+
+void wavWriter::closeFile() {
+	if (outFile.is_open()) {
+
+		outFile.seekp(4, std::ios::beg);
+		uint32_t fileSize = size + 36;
+		outFile.write(reinterpret_cast<const char*>(&fileSize), 4);
+
+		outFile.seekp(40, std::ios::beg);
+		uint32_t dataSize = size;
+		outFile.write(reinterpret_cast<const char*>(&dataSize), 4);
+
+
+		outFile.close();
+	}
+}

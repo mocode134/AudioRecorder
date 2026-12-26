@@ -3,11 +3,40 @@
 
 #include <iostream>
 #include "WavWriter.h"
-
+#include <vector>
+#include <cmath>
+#include <cstdint>
 int main()
 {
     std::cout << "Hello World!\n";
-   
+    wavWriter w;
+    w.openFile("beep.wav", 48000, 2, 16);
+    std::vector<int16_t> samples;
+    samples.resize(48000 * 2);
+
+    const double frequency = 440.0;
+    const double amplitude = 32767.0;
+    const double sampleRate = 48000.0;
+
+    for (int i = 0; i < 48000; i++)
+    {
+        double t = static_cast<double>(i) / sampleRate;
+
+        int16_t sample = static_cast<int16_t>(
+            amplitude * std::sin(2.0 * 3.141592653589793 * frequency * t)
+            );
+
+        samples[i * 2] = sample;
+        samples[i * 2 + 1] = sample;
+    }
+
+    w.writeSamples(
+        reinterpret_cast<const char*>(samples.data()),
+        samples.size() * sizeof(int16_t)
+    );
+
+    w.closeFile();
+
 }
 
 // Run program: Ctrl + F5 or Debug > Start Without Debugging menu
