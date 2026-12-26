@@ -4,14 +4,17 @@
 #include <objbase.h>
 #include <iostream>
 #include "WavWriter.h"
+#include "AudioCapture.h"
 #include <vector>
 #include <cmath>
 #include <cstdint>
 int main()
 {
-    std::cout << "Hello World!\n";
-
+    AudioCapture a;
     wavWriter w;
+
+    a.initialize();
+
     w.openFile("beep.wav", 48000, 2, 16);
     std::vector<int16_t> samples;
     samples.resize(48000 * 2);
