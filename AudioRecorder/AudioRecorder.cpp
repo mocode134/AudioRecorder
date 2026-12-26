@@ -1,6 +1,7 @@
 // AudioRecorder.cpp : This file contains the 'main' function. Program execution begins and ends there.
 //
-
+#include <Windows.h>
+#include <objbase.h>
 #include <iostream>
 #include "WavWriter.h"
 #include <vector>
@@ -9,6 +10,13 @@
 int main()
 {
     std::cout << "Hello World!\n";
+    HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+
+    if (FAILED(hr))
+    {
+        std::cout << "COM initialization failed\n";
+        return 1;
+    }
     wavWriter w;
     w.openFile("beep.wav", 48000, 2, 16);
     std::vector<int16_t> samples;

@@ -139,10 +139,12 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="AudioCapture.cpp" />
     <ClCompile Include="AudioRecorder.cpp" />
     <ClCompile Include="WavWriter.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AudioCapture.h" />
     <ClInclude Include="WavWriter.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
