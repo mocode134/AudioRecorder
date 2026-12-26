@@ -10,13 +10,7 @@
 int main()
 {
     std::cout << "Hello World!\n";
-    HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 
-    if (FAILED(hr))
-    {
-        std::cout << "COM initialization failed\n";
-        return 1;
-    }
     wavWriter w;
     w.openFile("beep.wav", 48000, 2, 16);
     std::vector<int16_t> samples;
