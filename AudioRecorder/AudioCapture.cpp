@@ -28,12 +28,38 @@ bool AudioCapture::initialize() {
         std::cout << "Could not find default output device\n";
         return false;
     }
-    std::cout << "Success";
+    hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, reinterpret_cast<void**>(audioClient.GetAddressOf()));
+    if (FAILED(hr))
+    {
+        device.Reset();
+        deviceEnum.Reset();
+        CoUninitialize();
+        comStarted = false;
+        std::cout << "Could not activate the output device\n";
+        return false;
+    }
+    hr = audioClient->GetMixFormat(&result);
+    if (FAILED(hr))
+    {
+        audioClient.Reset();
+        device.Reset();
+        deviceEnum.Reset();
+        CoUninitialize();
+        comStarted = false;
+        std::cout << "Could not get the format\n";
+        return false;
+    }
+    std::cout << "Success" << result->nSamplesPerSec << result->nChannels << result->wBitsPerSample;
     return true;
 }
 AudioCapture::~AudioCapture() {
+    audioClient.Reset();
     device.Reset();
     deviceEnum.Reset();
+    if (result != nullptr) {
+        CoTaskMemFree(result);
+        result = nullptr;
+    }
     if (comStarted) {
         CoUninitialize();
         comStarted = false;
