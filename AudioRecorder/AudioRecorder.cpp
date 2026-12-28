@@ -16,7 +16,7 @@ int main()
 
     a.initialize();
 
-    w.openFile("beep.wav", 48000, 2, 16);
+    w.openFile("beep.wav", 48000, 2, 16, sampleFormat::PCM);
     std::vector<int16_t> samples;
     samples.resize(48000 * 2);
 

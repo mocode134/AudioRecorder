@@ -1,6 +1,6 @@
 #include "AudioCapture.h"
 #include <iostream>
-
+#include <ksmedia.h>
 bool AudioCapture::initialize() {
     HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
     if (FAILED(hr))
@@ -49,7 +49,32 @@ bool AudioCapture::initialize() {
         std::cout << "Could not get the format\n";
         return false;
     }
-    std::cout << "Success" << result->nSamplesPerSec << result->nChannels << result->wBitsPerSample;
+    std::cout << "Success";
+    bool isFloat = false;
+
+    if (result->wFormatTag == WAVE_FORMAT_EXTENSIBLE)
+    {
+        WAVEFORMATEXTENSIBLE* extended =
+            reinterpret_cast<WAVEFORMATEXTENSIBLE*>(result);
+
+        if (IsEqualGUID(extended->SubFormat, KSDATAFORMAT_SUBTYPE_IEEE_FLOAT))
+        {
+            isFloat = true;
+        }
+    }
+    else if (result->wFormatTag == WAVE_FORMAT_IEEE_FLOAT)
+    {
+        isFloat = true;
+    }
+
+    if (isFloat)
+    {
+        std::cout << "float" << std::endl;
+    }
+    else
+    {
+        std::cout << "not float" << std::endl;
+    }
     return true;
 }
 AudioCapture::~AudioCapture() {

@@ -2,12 +2,13 @@
 #include <fstream>
 
 
-bool wavWriter::openFile(std::filesystem::path myPath, uint32_t sampleRate, uint16_t numChannels, uint16_t bitsPerSample) {
+bool wavWriter::openFile(std::filesystem::path myPath, uint32_t sampleRate, uint16_t numChannels, uint16_t bitsPerSample,sampleFormat format) {
 	outFile.open(myPath, std::ios::binary);
 	size = 0;
 	if (!outFile.is_open()) {
 		return false;
 	} 
+	header.audioFormat = static_cast<uint16_t> (format);
 	header.sampleRate = sampleRate;
 	header.numChannels = numChannels;
 	header.bitsPerSample = bitsPerSample;
