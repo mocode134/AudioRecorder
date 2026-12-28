@@ -1,6 +1,4 @@
 #pragma once
-#include <filesystem>
-#include <fstream>
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
 
@@ -11,5 +9,6 @@ class AudioCapture{
 	private:
 		Microsoft::WRL::ComPtr<IMMDeviceEnumerator> deviceEnum;
 		Microsoft::WRL::ComPtr<IMMDevice> device;
+		bool comStarted = false;
 };
 

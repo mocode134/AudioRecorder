@@ -10,6 +10,7 @@
 #include <cstdint>
 int main()
 {
+
     AudioCapture a;
     wavWriter w;
 
