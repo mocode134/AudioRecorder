@@ -85,6 +85,14 @@ bool AudioCapture::initialize() {
     return true;
     
 }
+bool AudioCapture::start(){
+    HRESULT hr = audioClient->Start();
+    if (FAILED(hr)) {
+        std::cout << "could not start\n";
+        return false;
+    }
+    return true;
+}
 AudioCapture::~AudioCapture() {
     cleanup();
 }
