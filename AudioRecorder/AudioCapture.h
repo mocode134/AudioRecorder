@@ -8,6 +8,7 @@ class AudioCapture{
 		bool initialize();
 		bool start();
 		~AudioCapture();
+		bool readOnePacket();
 	private:
 		Microsoft::WRL::ComPtr<IMMDeviceEnumerator> deviceEnum;
 		Microsoft::WRL::ComPtr<IMMDevice> device;

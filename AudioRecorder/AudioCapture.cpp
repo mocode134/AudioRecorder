@@ -96,3 +96,52 @@ bool AudioCapture::start(){
 AudioCapture::~AudioCapture() {
     cleanup();
 }
+
+bool AudioCapture::readOnePacket() {
+    UINT32 packetLength = 0;
+
+    HRESULT hr = captureClient->GetNextPacketSize(&packetLength);
+
+    if (FAILED(hr))
+    {
+        std::cout << "GetNextPacketSize failed\n";
+        return false;
+    }
+
+    if (packetLength == 0)
+    {
+        std::cout << "No data yet\n";
+        return false;
+    }
+
+    BYTE* data = nullptr;
+    UINT32 frames = 0;
+    DWORD flags = 0;
+
+    hr = captureClient->GetBuffer(
+        &data,
+        &frames,
+        &flags,
+        nullptr,
+        nullptr
+    );
+
+    if (FAILED(hr))
+    {
+        std::cout << "GetBuffer failed\n";
+        return false;
+    }
+
+    std::cout << "Frames captured: " << frames << '\n';
+
+    hr = captureClient->ReleaseBuffer(frames);
+
+    if (FAILED(hr))
+    {
+        std::cout << "ReleaseBuffer failed\n";
+        return false;
+    }
+
+    return true;
+    
+}

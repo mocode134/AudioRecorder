@@ -8,14 +8,30 @@
 #include <vector>
 #include <cmath>
 #include <cstdint>
+#include <thread>
+#include <chrono>
 int main()
 {
 
     AudioCapture a;
     wavWriter w;
 
-    a.initialize();
 
+    if (!a.initialize())
+    {
+        std::cout << "Failed to initialize capture\n";
+        return 1;
+    }
+
+    if (!a.start())
+    {
+        std::cout << "Failed to start capture\n";
+        return 1;
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    a.readOnePacket();
     w.openFile("beep.wav", 48000, 2, 16, sampleFormat::PCM);
     std::vector<int16_t> samples;
     samples.resize(48000 * 2);
