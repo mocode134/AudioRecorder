@@ -12,7 +12,7 @@
 #include <chrono>
 int main()
 {
-    AudioCapture a;
+    audioCapture a;
     wavWriter w;
 
     if (!a.initialize())
@@ -20,13 +20,16 @@ int main()
         std::cout << "Failed to initialize capture\n";
         return 1;
     }
+    captureFormat fileFormat = a.formatGetter() ;
     
-    if (!w.openFile("loopback.wav", 48000, 2, 32, sampleFormat::IEEE_FLOAT)){
+    if (!w.openFile("loopback.wav", fileFormat.sampleRate, fileFormat.numChannels, fileFormat.bitsPerSample,fileFormat.format)){
         std::cout << "Failed to open file\n";
         return 1;
     }
 
-    a.record(w,5);
+    if (!a.record(w, 5)) {
+        std::cout << "Failed to record\n";
+    }
     w.closeFile();
 
 }

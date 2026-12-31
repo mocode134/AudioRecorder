@@ -4,7 +4,22 @@
 #include <thread>
 #include <chrono>
 
-bool AudioCapture::initialize() {
+void audioCapture::cleanup() {
+    if (result != nullptr) {
+        CoTaskMemFree(result);
+        result = nullptr;
+    }
+    captureClient.Reset();
+    audioClient.Reset();
+    device.Reset();
+    deviceEnum.Reset();
+    if (comStarted) {
+        CoUninitialize();
+    }
+    comStarted = false;
+}
+
+bool audioCapture::initialize() {
     HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
     if (FAILED(hr))
     {
@@ -42,7 +57,6 @@ bool AudioCapture::initialize() {
         std::cout << "Could not get the format\n";
         return false;
     }
-
     hr = audioClient->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, 10000000, 0, result, nullptr);
     if (FAILED(hr))
     {
@@ -58,8 +72,11 @@ bool AudioCapture::initialize() {
         return false;
     }
 
-    bool isFloat = false;
+    format.bitsPerSample = result->wBitsPerSample;
+    format.numChannels = result->nChannels;
+    format.sampleRate = result->nSamplesPerSec;
 
+    bool isFloat = false;
     if (result->wFormatTag == WAVE_FORMAT_EXTENSIBLE)
     {
         WAVEFORMATEXTENSIBLE* extended =
@@ -77,18 +94,17 @@ bool AudioCapture::initialize() {
 
     if (isFloat)
     {
-        std::cout << "float" << std::endl;
+        format.format = sampleFormat::IEEE_FLOAT;
     }
     else
     {
-        std::cout << "not float" << std::endl;
+        format.format = sampleFormat::PCM;
     }   
 
-    std::cout << "Success";    
+    std::cout << "Success\n";    
     return true;
-    
 }
-bool AudioCapture::start(){
+bool audioCapture::start(){
     HRESULT hr = audioClient->Start();
     if (FAILED(hr)) {
         std::cout << "could not start\n";
@@ -96,11 +112,11 @@ bool AudioCapture::start(){
     }
     return true;
 }
-AudioCapture::~AudioCapture() {
+audioCapture::~audioCapture() {
     cleanup();
 }
 
-bool AudioCapture::readOnePacket() {
+bool audioCapture::readOnePacket() {
     UINT32 packetLength = 0;
 
     HRESULT hr = captureClient->GetNextPacketSize(&packetLength);
@@ -148,7 +164,7 @@ bool AudioCapture::readOnePacket() {
     
 }
 
-bool AudioCapture::record(wavWriter& writer, uint32_t n) {
+bool audioCapture::record(wavWriter& writer, uint32_t n) {
     auto beginning = std::chrono::steady_clock::now();
 
     UINT32 packetLength = 0;
@@ -211,6 +227,10 @@ bool AudioCapture::record(wavWriter& writer, uint32_t n) {
         std::cout << "Audio client failed to stop\n";
         return false;
     }
-    std::cout << total;
+    std::cout << total << "\n";
     return true;
+}
+
+captureFormat audioCapture::formatGetter() const {
+    return format;
 }

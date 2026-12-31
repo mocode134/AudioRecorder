@@ -4,7 +4,8 @@
 #include <fstream>
 enum class sampleFormat : uint16_t {
     PCM = 1,
-    IEEE_FLOAT = 3
+    IEEE_FLOAT = 3,
+    Unknown = 0
 };
 struct wavHeader {
     char riff[4] = { 'R','I','F','F' };

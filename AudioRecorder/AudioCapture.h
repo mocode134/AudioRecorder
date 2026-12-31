@@ -3,13 +3,21 @@
 #include <wrl/client.h>
 #include <audioclient.h>
 #include "WavWriter.h"
-class AudioCapture{
+struct captureFormat {
+	uint32_t sampleRate = 0;
+	uint16_t numChannels = 0;
+	uint16_t bitsPerSample = 0;
+	sampleFormat format = sampleFormat::Unknown;
+};
+class audioCapture{
 	public:
 		bool initialize();
 		bool start();
-		~AudioCapture();
+		~audioCapture();
 		bool readOnePacket();
 		bool record(wavWriter& writer, uint32_t n);
+		captureFormat formatGetter() const;
+
 	private:
 		Microsoft::WRL::ComPtr<IMMDeviceEnumerator> deviceEnum;
 		Microsoft::WRL::ComPtr<IMMDevice> device;
@@ -18,20 +26,7 @@ class AudioCapture{
 
 		bool comStarted = false;
 		WAVEFORMATEX* result = nullptr;
-
-		void cleanup() {
-			if (result != nullptr) {
-				CoTaskMemFree(result);
-				result = nullptr;
-			}
-			captureClient.Reset();
-			audioClient.Reset();
-			device.Reset();
-			deviceEnum.Reset();
-			if (comStarted) {
-				CoUninitialize();
-			}
-			comStarted = false;
-		}
+		captureFormat format;
+		void cleanup();
 };
 
