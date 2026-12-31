@@ -1,6 +1,9 @@
 #include "AudioCapture.h"
 #include <iostream>
 #include <ksmedia.h>
+#include <thread>
+#include <chrono>
+
 bool AudioCapture::initialize() {
     HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
     if (FAILED(hr))
@@ -132,7 +135,6 @@ bool AudioCapture::readOnePacket() {
         return false;
     }
 
-    std::cout << "Frames captured: " << frames << '\n';
 
     hr = captureClient->ReleaseBuffer(frames);
 
@@ -144,4 +146,71 @@ bool AudioCapture::readOnePacket() {
 
     return true;
     
+}
+
+bool AudioCapture::record(wavWriter& writer, uint32_t n) {
+    auto beginning = std::chrono::steady_clock::now();
+
+    UINT32 packetLength = 0;
+    BYTE* data = nullptr;
+    UINT32 frames = 0;
+    DWORD flags = 0;
+    bool writeTrue = true;
+    uint64_t total = 0;
+
+    HRESULT hr;
+    if (!start()) {
+        return false;
+    }
+ 
+
+
+    while (std::chrono::steady_clock::now() - beginning < std::chrono::seconds(n)) {
+        hr = captureClient->GetNextPacketSize(&packetLength);
+        if (FAILED(hr))
+        {
+            std::cout << "GetNextPacketSize failed\n";
+            return false;
+        }
+        while (packetLength>0) {
+            hr = captureClient->GetBuffer(&data,&frames,&flags,nullptr,nullptr);
+            if (FAILED(hr))
+            {
+                std::cout << "GetBuffer failed\n";
+                return false;
+            }
+
+            if (!(flags & AUDCLNT_BUFFERFLAGS_SILENT)) {
+                writeTrue = writer.writeSamples(reinterpret_cast<const char*>(data), (frames * result->nBlockAlign));
+                total += frames * result->nBlockAlign;
+            }
+         
+            hr = captureClient->ReleaseBuffer(frames);
+            if (FAILED(hr))
+            {
+                std::cout << "ReleaseBuffer failed\n";
+                return false;
+            }
+
+            if (!writeTrue) {
+                return false;
+            }
+
+            hr = captureClient->GetNextPacketSize(&packetLength);
+            if (FAILED(hr))
+            {
+                std::cout << "GetNextPacketSize failed\n";
+                return false;
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    hr = audioClient->Stop();
+    if (FAILED(hr))
+    {
+        std::cout << "Audio client failed to stop\n";
+        return false;
+    }
+    std::cout << total;
+    return true;
 }

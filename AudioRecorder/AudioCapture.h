@@ -2,13 +2,14 @@
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
 #include <audioclient.h>
-
+#include "WavWriter.h"
 class AudioCapture{
 	public:
 		bool initialize();
 		bool start();
 		~AudioCapture();
 		bool readOnePacket();
+		bool record(wavWriter& writer, uint32_t n);
 	private:
 		Microsoft::WRL::ComPtr<IMMDeviceEnumerator> deviceEnum;
 		Microsoft::WRL::ComPtr<IMMDevice> device;
