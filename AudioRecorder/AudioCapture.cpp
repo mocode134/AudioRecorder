@@ -173,6 +173,7 @@ bool audioCapture::record(wavWriter& writer, uint32_t n) {
     DWORD flags = 0;
     bool writeTrue = true;
     uint64_t total = 0;
+    
 
     HRESULT hr;
     if (!start()) {
