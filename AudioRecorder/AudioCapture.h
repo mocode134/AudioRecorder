@@ -14,7 +14,6 @@ class audioCapture{
 		bool initialize();
 		bool start();
 		~audioCapture();
-		bool readOnePacket();
 		bool record(wavWriter& writer, uint32_t n);
 		captureFormat formatGetter() const;
 
@@ -28,5 +27,6 @@ class audioCapture{
 		WAVEFORMATEX* result = nullptr;
 		captureFormat format;
 		void cleanup();
+		bool silencePadding(uint64_t& framesWritten, std::chrono::steady_clock::time_point beginning,wavWriter& writer,uint64_t& total,uint64_t incomingFrames = 0);
 };
 

@@ -116,53 +116,7 @@ audioCapture::~audioCapture() {
     cleanup();
 }
 
-bool audioCapture::readOnePacket() {
-    UINT32 packetLength = 0;
 
-    HRESULT hr = captureClient->GetNextPacketSize(&packetLength);
-
-    if (FAILED(hr))
-    {
-        std::cout << "GetNextPacketSize failed\n";
-        return false;
-    }
-
-    if (packetLength == 0)
-    {
-        std::cout << "No data yet\n";
-        return false;
-    }
-
-    BYTE* data = nullptr;
-    UINT32 frames = 0;
-    DWORD flags = 0;
-
-    hr = captureClient->GetBuffer(
-        &data,
-        &frames,
-        &flags,
-        nullptr,
-        nullptr
-    );
-
-    if (FAILED(hr))
-    {
-        std::cout << "GetBuffer failed\n";
-        return false;
-    }
-
-
-    hr = captureClient->ReleaseBuffer(frames);
-
-    if (FAILED(hr))
-    {
-        std::cout << "ReleaseBuffer failed\n";
-        return false;
-    }
-
-    return true;
-    
-}
 
 bool audioCapture::record(wavWriter& writer, uint32_t n) {
     auto beginning = std::chrono::steady_clock::now();
@@ -172,25 +126,27 @@ bool audioCapture::record(wavWriter& writer, uint32_t n) {
     UINT32 frames = 0;
     DWORD flags = 0;
     bool writeTrue = true;
+
     uint64_t total = 0;
-    
+    uint64_t framesWritten = 0;
+   
 
     HRESULT hr;
     if (!start()) {
         return false;
     }
- 
 
 
     while (std::chrono::steady_clock::now() - beginning < std::chrono::seconds(n)) {
         hr = captureClient->GetNextPacketSize(&packetLength);
+
         if (FAILED(hr))
         {
             std::cout << "GetNextPacketSize failed\n";
             return false;
         }
-        while (packetLength>0) {
-            hr = captureClient->GetBuffer(&data,&frames,&flags,nullptr,nullptr);
+        while (packetLength > 0) {
+            hr = captureClient->GetBuffer(&data, &frames, &flags, nullptr, nullptr);
             if (FAILED(hr))
             {
                 std::cout << "GetBuffer failed\n";
@@ -198,10 +154,14 @@ bool audioCapture::record(wavWriter& writer, uint32_t n) {
             }
 
             if (!(flags & AUDCLNT_BUFFERFLAGS_SILENT)) {
+                if (!silencePadding(framesWritten, beginning, writer, total,frames)) {
+                    return false;
+                }
                 writeTrue = writer.writeSamples(reinterpret_cast<const char*>(data), (frames * result->nBlockAlign));
                 total += frames * result->nBlockAlign;
+                framesWritten += frames;
             }
-         
+
             hr = captureClient->ReleaseBuffer(frames);
             if (FAILED(hr))
             {
@@ -220,18 +180,54 @@ bool audioCapture::record(wavWriter& writer, uint32_t n) {
                 return false;
             }
         }
+        if (!silencePadding(framesWritten, beginning, writer, total, 0)) {
+            return false;
+        }
+
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
+    if (!silencePadding(framesWritten, beginning, writer, total, 0)) {
+        return false;
+    }
+
     hr = audioClient->Stop();
     if (FAILED(hr))
     {
         std::cout << "Audio client failed to stop\n";
         return false;
     }
+
     std::cout << total << "\n";
     return true;
 }
 
+
+
 captureFormat audioCapture::formatGetter() const {
     return format;
+}
+
+bool audioCapture::silencePadding(uint64_t& framesWritten, std::chrono::steady_clock::time_point beginning, wavWriter& writer, uint64_t& total, uint64_t incomingFrames) {
+    bool writeTrue = true;
+    std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - beginning;
+    uint64_t framesExpected = static_cast<uint64_t>(elapsed.count() * result->nSamplesPerSec);
+    if (framesExpected < incomingFrames) {
+        framesExpected = 0;
+    }
+    else {
+        framesExpected -= incomingFrames;
+    }
+    if (framesWritten < framesExpected) {
+        uint64_t framesBehind = framesExpected - framesWritten;
+        if (framesBehind > result->nSamplesPerSec * 20 / 1000) {
+            std::vector<char> padding(framesBehind * result->nBlockAlign);
+            writeTrue = writer.writeSamples(padding.data(), framesBehind * result->nBlockAlign);
+            if (!writeTrue) {
+                return false;
+            }
+            framesWritten += framesBehind;
+            total += framesBehind * result->nBlockAlign;
+        }
+    }
+    return true;
 }
