@@ -129,7 +129,8 @@ bool audioCapture::record(wavWriter& writer, uint32_t n) {
 
     uint64_t total = 0;
     uint64_t framesWritten = 0;
-   
+    const uint64_t tolerance = result->nSamplesPerSec * 20 / 1000;
+
 
     HRESULT hr;
     if (!start()) {
@@ -138,13 +139,14 @@ bool audioCapture::record(wavWriter& writer, uint32_t n) {
 
 
     while (std::chrono::steady_clock::now() - beginning < std::chrono::seconds(n)) {
-        hr = captureClient->GetNextPacketSize(&packetLength);
 
+        hr = captureClient->GetNextPacketSize(&packetLength);
         if (FAILED(hr))
         {
             std::cout << "GetNextPacketSize failed\n";
             return false;
         }
+
         while (packetLength > 0) {
             hr = captureClient->GetBuffer(&data, &frames, &flags, nullptr, nullptr);
             if (FAILED(hr))
@@ -154,7 +156,7 @@ bool audioCapture::record(wavWriter& writer, uint32_t n) {
             }
 
             if (!(flags & AUDCLNT_BUFFERFLAGS_SILENT)) {
-                if (!silencePadding(framesWritten, beginning, writer, total,frames)) {
+                if (!silencePadding(framesWritten, beginning, writer, total, frames, tolerance)) {
                     return false;
                 }
                 writeTrue = writer.writeSamples(reinterpret_cast<const char*>(data), (frames * result->nBlockAlign));
@@ -180,13 +182,13 @@ bool audioCapture::record(wavWriter& writer, uint32_t n) {
                 return false;
             }
         }
-        if (!silencePadding(framesWritten, beginning, writer, total, 0)) {
+        if (!silencePadding(framesWritten, beginning, writer, total, 0, tolerance)) {
             return false;
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    if (!silencePadding(framesWritten, beginning, writer, total, 0)) {
+    if (!silencePadding(framesWritten, beginning, writer, total, 0, 0)) {
         return false;
     }
 
@@ -207,7 +209,7 @@ captureFormat audioCapture::formatGetter() const {
     return format;
 }
 
-bool audioCapture::silencePadding(uint64_t& framesWritten, std::chrono::steady_clock::time_point beginning, wavWriter& writer, uint64_t& total, uint64_t incomingFrames) {
+bool audioCapture::silencePadding(uint64_t& framesWritten, std::chrono::steady_clock::time_point beginning, wavWriter& writer, uint64_t& total, uint64_t incomingFrames, uint64_t threshold) {
     bool writeTrue = true;
     std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - beginning;
     uint64_t framesExpected = static_cast<uint64_t>(elapsed.count() * result->nSamplesPerSec);
@@ -219,7 +221,7 @@ bool audioCapture::silencePadding(uint64_t& framesWritten, std::chrono::steady_c
     }
     if (framesWritten < framesExpected) {
         uint64_t framesBehind = framesExpected - framesWritten;
-        if (framesBehind > result->nSamplesPerSec * 20 / 1000) {
+        if (framesBehind > threshold) {
             std::vector<char> padding(framesBehind * result->nBlockAlign);
             writeTrue = writer.writeSamples(padding.data(), framesBehind * result->nBlockAlign);
             if (!writeTrue) {
